@@ -8,7 +8,7 @@
  *
  * O PDF segue a ordem do array recebido (nas telas: a mesma da listagem).
  * Fica de fora: e-mail, nome e qualquer dado técnico — só título, data,
- * humor e texto.
+ * sentimento e texto.
  *
  * Uso:
  *   <ExportarAnotacoes anotacoes={lista} className="...">Exportar</ExportarAnotacoes>
@@ -20,7 +20,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download } from "lucide-react";
-import { infoHumor } from "../../utils/humores";
+import { infoSentimento } from "../../utils/sentimentos";
 import "./exportar-anotacoes.css";
 
 const formatarData = (dataString) => {
@@ -243,7 +243,7 @@ export default function ExportarAnotacoes({
             </header>
 
             {anotacoes.map((a) => {
-              const humor = infoHumor(a.humor);
+              const sentimento = infoSentimento(a.sentimento);
               return (
                 <article
                   key={a.id}
@@ -257,13 +257,12 @@ export default function ExportarAnotacoes({
                     <time dateTime={a.created_at}>
                       {formatarData(a.created_at)}
                     </time>
-                    {humor && (
+                    {sentimento && (
                       <>
                         {" "}
-                        · Humor: <span aria-hidden="true">
-                          {humor.emoji}
-                        </span>{" "}
-                        {humor.label}
+                        · Sentimento:{" "}
+                        <span aria-hidden="true">{sentimento.emoji}</span>{" "}
+                        {sentimento.label}
                       </>
                     )}
                   </p>

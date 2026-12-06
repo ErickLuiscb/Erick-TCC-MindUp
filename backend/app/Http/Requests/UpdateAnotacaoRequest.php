@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Support\Humores;
+use App\Support\Sentimentos;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateAnotacaoRequest extends FormRequest
@@ -19,7 +19,7 @@ class UpdateAnotacaoRequest extends FormRequest
 
             'texto' => 'sometimes|required|string|max:5000',
 
-            'humor' => Humores::regraValidacao(),
+            'sentimento' => Sentimentos::regraValidacao(),
         ];
     }
 }

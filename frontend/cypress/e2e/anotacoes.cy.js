@@ -4,8 +4,8 @@ describe("Diário (anotações)", () => {
   const perfil = usuarioComum();
 
   const lista = [
-    anotacao({ id: 1, titulo: "Dia calmo", humor: "calmo" }),
-    anotacao({ id: 2, titulo: "Prova de redes", humor: "ansioso" }),
+    anotacao({ id: 1, titulo: "Dia calmo", sentimento: "calmo" }),
+    anotacao({ id: 2, titulo: "Prova de redes", sentimento: "ansioso" }),
   ];
 
   const comLista =
@@ -51,7 +51,7 @@ describe("Diário (anotações)", () => {
     cy.contains("Seu diário está em branco").should("not.exist");
   });
 
-  it("cria uma anotação com humor e volta para a lista", () => {
+  it("cria uma anotação com sentimento e volta para a lista", () => {
     cy.entrarComo(perfil, "/anotacoes/criar", {
       antes: () => {
         comLista([])();
@@ -62,7 +62,7 @@ describe("Diário (anotações)", () => {
               id: 3,
               titulo: "Meu dia",
               texto: "Foi bom.",
-              humor: "feliz",
+              sentimento: "feliz",
             }),
           },
         }).as("criar");
@@ -81,7 +81,7 @@ describe("Diário (anotações)", () => {
     cy.wait("@criar").its("request.body").should("deep.equal", {
       titulo: "Meu dia",
       texto: "Foi bom.",
-      humor: "feliz",
+      sentimento: "feliz",
     });
     cy.url().should("match", /\/anotacoes$/);
   });

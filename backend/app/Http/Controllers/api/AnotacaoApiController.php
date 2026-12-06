@@ -55,7 +55,7 @@ class AnotacaoApiController extends Controller
         $anotacao = Anotacao::create([
             'titulo' => $request->titulo,
             'texto' => $request->texto,
-            'humor' => $request->humor,
+            'sentimento' => $request->sentimento,
             'usuario_id' => $request->user()->id,
         ]);
 

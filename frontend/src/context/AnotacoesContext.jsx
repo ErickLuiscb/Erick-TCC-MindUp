@@ -29,9 +29,9 @@ export function AnotacoesProvider({ children }) {
   // ======================
   // CRIAR
   // ======================
-  async function criarAnotacao({ titulo, texto, humor }) {
+  async function criarAnotacao({ titulo, texto, sentimento }) {
     try {
-      const resp = await api.post("/anotacoes", { titulo, texto, humor });
+      const resp = await api.post("/anotacoes", { titulo, texto, sentimento });
       const novaAnotacao = resp.data.data || resp.data;
 
       setAnotacoes((prev) => [...prev, novaAnotacao]);

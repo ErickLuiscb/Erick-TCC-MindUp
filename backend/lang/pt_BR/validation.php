@@ -147,7 +147,7 @@ return [
         'imagem_perfil' => 'foto de perfil',
         'titulo' => 'título',
         'texto' => 'texto',
-        'humor' => 'humor',
+        'sentimento' => 'sentimento',
         'descricao' => 'descrição',
         'arquivo' => 'arquivo',
         'arquivo_pdf' => 'arquivo PDF',

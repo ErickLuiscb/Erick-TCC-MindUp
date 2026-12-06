@@ -14,7 +14,7 @@ class AnotacaoResource extends JsonResource
 
             'titulo' => $this->titulo,
 
-            'humor' => $this->humor,
+            'sentimento' => $this->sentimento,
 
             'texto' => $this->texto,
 

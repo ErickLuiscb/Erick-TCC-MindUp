@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useAnotacoes } from "../../context/AnotacoesContext";
-import { HUMORES } from "../../utils/humores";
+import { SENTIMENTOS } from "../../utils/sentimentos";
 import { ArrowLeft, Save } from "lucide-react";
 
 export default function Editar_Anotacao() {
@@ -13,7 +13,7 @@ export default function Editar_Anotacao() {
 
   const [titulo, setTitulo] = useState("");
   const [texto, setTexto] = useState("");
-  const [humor, setHumor] = useState(null);
+  const [sentimento, setSentimento] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
 
@@ -21,7 +21,7 @@ export default function Editar_Anotacao() {
     if (anotacao) {
       setTitulo(anotacao.titulo || "");
       setTexto(anotacao.texto || "");
-      setHumor(anotacao.humor || null);
+      setSentimento(anotacao.sentimento || null);
     }
   }, [anotacao]);
 
@@ -70,7 +70,11 @@ export default function Editar_Anotacao() {
     }
 
     // Envia a requisição PUT estruturada com segurança
-    const resp = await editarAnotacao(anotacao.id, { titulo, texto, humor });
+    const resp = await editarAnotacao(anotacao.id, {
+      titulo,
+      texto,
+      sentimento,
+    });
 
     if (resp?.sucesso) {
       navigate("/anotacoes");
@@ -140,9 +144,9 @@ export default function Editar_Anotacao() {
             />
           </div>
 
-          <div role="group" aria-labelledby="rotulo-humor">
+          <div role="group" aria-labelledby="rotulo-sentimento">
             <span
-              id="rotulo-humor"
+              id="rotulo-sentimento"
               className="block mb-2 text-xs font-bold text-purple-950 uppercase tracking-wider"
             >
               Como você está se sentindo?{" "}
@@ -151,16 +155,18 @@ export default function Editar_Anotacao() {
               </span>
             </span>
             <div className="flex flex-wrap gap-2">
-              {HUMORES.map((h) => (
+              {SENTIMENTOS.map((h) => (
                 <button
                   key={h.valor}
                   type="button"
-                  aria-pressed={humor === h.valor}
-                  onClick={() => setHumor(humor === h.valor ? null : h.valor)}
+                  aria-pressed={sentimento === h.valor}
+                  onClick={() =>
+                    setSentimento(sentimento === h.valor ? null : h.valor)
+                  }
                   disabled={salvando}
                   title={h.label}
                   className={`flex flex-col items-center gap-1 px-3 py-2.5 rounded-xl border transition cursor-pointer ${
-                    humor === h.valor
+                    sentimento === h.valor
                       ? "bg-purple-100 border-purple-400 scale-110 shadow-sm"
                       : "bg-gray-50 border-gray-200 hover:bg-gray-100"
                   }`}

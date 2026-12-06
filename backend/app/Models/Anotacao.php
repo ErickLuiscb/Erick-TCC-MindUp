@@ -19,7 +19,7 @@ class Anotacao extends Model
         'usuario_id',
         'titulo',
         'texto',
-        'humor',
+        'sentimento',
     ];
 
     /*
@@ -43,7 +43,7 @@ class Anotacao extends Model
     protected $casts = [
         'titulo' => 'encrypted',
         'texto'  => 'encrypted',
-        'humor'  => 'encrypted',
+        'sentimento'  => 'encrypted',
     ];
 
     // =========================================

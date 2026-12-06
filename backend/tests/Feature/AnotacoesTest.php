@@ -15,7 +15,7 @@ class AnotacoesTest extends ApiTestCase
             'usuario_id' => $dono->id,
             'titulo' => 'Meu dia',
             'texto' => 'Foi tranquilo.',
-            'humor' => 'calmo',
+            'sentimento' => 'calmo',
         ], $extra))->save();
 
         return $anotacao;
@@ -38,14 +38,14 @@ class AnotacoesTest extends ApiTestCase
     // CRIAR
     // =====================================================================
 
-    public function test_cria_anotacao_com_humor_para_quem_esta_logado(): void
+    public function test_cria_anotacao_com_sentimento_para_quem_esta_logado(): void
     {
         $usuario = $this->autenticarComo($this->criarUsuario());
 
-        $this->postJson('/api/anotacoes', ['titulo' => 'Meu dia', 'texto' => 'Foi bom.', 'humor' => 'feliz'])
+        $this->postJson('/api/anotacoes', ['titulo' => 'Meu dia', 'texto' => 'Foi bom.', 'sentimento' => 'feliz'])
             ->assertCreated()
             ->assertJsonPath('data.titulo', 'Meu dia')
-            ->assertJsonPath('data.humor', 'feliz')
+            ->assertJsonPath('data.sentimento', 'feliz')
             ->assertJsonPath('data.usuario.id', $usuario->id);
 
         $anotacao = Anotacao::firstOrFail();
@@ -64,27 +64,27 @@ class AnotacoesTest extends ApiTestCase
         $this->assertSame($eu->id, (int) Anotacao::firstOrFail()->usuario_id);
     }
 
-    public function test_humor_e_opcional(): void
+    public function test_sentimento_e_opcional(): void
     {
         $this->autenticarComo($this->criarUsuario());
 
-        $this->postJson('/api/anotacoes', ['titulo' => 'Sem humor', 'texto' => 'Texto.'])
+        $this->postJson('/api/anotacoes', ['titulo' => 'Sem sentimento', 'texto' => 'Texto.'])
             ->assertCreated()
-            ->assertJsonPath('data.humor', null);
+            ->assertJsonPath('data.sentimento', null);
     }
 
-    public function test_aceita_todos_os_humores_validos_e_recusa_os_demais(): void
+    public function test_aceita_todos_os_sentimentos_validos_e_recusa_os_demais(): void
     {
         $this->autenticarComo($this->criarUsuario());
 
-        foreach (['feliz', 'calmo', 'neutro', 'triste', 'ansioso', 'irritado', 'cansado', 'grato'] as $humor) {
-            $this->postJson('/api/anotacoes', ['titulo' => $humor, 'texto' => 'x', 'humor' => $humor])->assertCreated();
+        foreach (['feliz', 'calmo', 'neutro', 'triste', 'ansioso', 'irritado', 'cansado', 'grato'] as $sentimento) {
+            $this->postJson('/api/anotacoes', ['titulo' => $sentimento, 'texto' => 'x', 'sentimento' => $sentimento])->assertCreated();
         }
 
         foreach (['eufórico', 'FELIZ', 'feliz!'] as $invalido) {
-            $this->postJson('/api/anotacoes', ['titulo' => 'x', 'texto' => 'x', 'humor' => $invalido])
+            $this->postJson('/api/anotacoes', ['titulo' => 'x', 'texto' => 'x', 'sentimento' => $invalido])
                 ->assertUnprocessable()
-                ->assertJsonValidationErrors('humor');
+                ->assertJsonValidationErrors('sentimento');
         }
 
         $this->assertSame(8, Anotacao::count());
@@ -144,10 +144,10 @@ class AnotacoesTest extends ApiTestCase
 
         $this->getJson("/api/anotacoes/{$anotacao->id}")->assertOk()->assertJsonPath('data.titulo', 'Meu dia');
 
-        $this->putJson("/api/anotacoes/{$anotacao->id}", ['titulo' => 'Editada', 'texto' => 'Novo texto', 'humor' => 'grato'])
+        $this->putJson("/api/anotacoes/{$anotacao->id}", ['titulo' => 'Editada', 'texto' => 'Novo texto', 'sentimento' => 'grato'])
             ->assertOk()
             ->assertJsonPath('data.titulo', 'Editada')
-            ->assertJsonPath('data.humor', 'grato');
+            ->assertJsonPath('data.sentimento', 'grato');
 
         $this->deleteJson("/api/anotacoes/{$anotacao->id}")->assertOk();
         $this->assertModelMissing($anotacao);
@@ -156,24 +156,24 @@ class AnotacoesTest extends ApiTestCase
     public function test_edicao_parcial_muda_so_o_que_foi_enviado(): void
     {
         $dono = $this->autenticarComo($this->criarUsuario());
-        $anotacao = $this->criarAnotacao($dono, ['titulo' => 'Original', 'texto' => 'Texto original', 'humor' => 'calmo']);
+        $anotacao = $this->criarAnotacao($dono, ['titulo' => 'Original', 'texto' => 'Texto original', 'sentimento' => 'calmo']);
 
-        $this->putJson("/api/anotacoes/{$anotacao->id}", ['humor' => 'triste'])->assertOk();
+        $this->putJson("/api/anotacoes/{$anotacao->id}", ['sentimento' => 'triste'])->assertOk();
 
         $anotacao->refresh();
-        $this->assertSame('triste', $anotacao->humor);
+        $this->assertSame('triste', $anotacao->sentimento);
         $this->assertSame('Original', $anotacao->titulo);
         $this->assertSame('Texto original', $anotacao->texto);
     }
 
-    public function test_da_para_remover_o_humor_enviando_nulo(): void
+    public function test_da_para_remover_o_sentimento_enviando_nulo(): void
     {
         $dono = $this->autenticarComo($this->criarUsuario());
-        $anotacao = $this->criarAnotacao($dono, ['humor' => 'calmo']);
+        $anotacao = $this->criarAnotacao($dono, ['sentimento' => 'calmo']);
 
-        $this->putJson("/api/anotacoes/{$anotacao->id}", ['humor' => null])->assertOk();
+        $this->putJson("/api/anotacoes/{$anotacao->id}", ['sentimento' => null])->assertOk();
 
-        $this->assertNull($anotacao->fresh()->humor);
+        $this->assertNull($anotacao->fresh()->sentimento);
     }
 
     public function test_edicao_nao_deixa_trocar_o_dono_da_anotacao(): void
@@ -194,7 +194,7 @@ class AnotacoesTest extends ApiTestCase
 
         $this->putJson("/api/anotacoes/{$anotacao->id}", ['titulo' => ''])->assertUnprocessable();
         $this->putJson("/api/anotacoes/{$anotacao->id}", ['titulo' => str_repeat('a', 101)])->assertJsonValidationErrors('titulo');
-        $this->putJson("/api/anotacoes/{$anotacao->id}", ['humor' => 'eufórico'])->assertJsonValidationErrors('humor');
+        $this->putJson("/api/anotacoes/{$anotacao->id}", ['sentimento' => 'eufórico'])->assertJsonValidationErrors('sentimento');
 
         $this->assertSame('Original', $anotacao->fresh()->titulo);
     }

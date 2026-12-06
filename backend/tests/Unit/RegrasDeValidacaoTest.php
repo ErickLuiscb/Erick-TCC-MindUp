@@ -25,13 +25,13 @@ class RegrasDeValidacaoTest extends TestCase
 
     private function anotacao(array $extra = []): array
     {
-        return array_merge(['titulo' => 'Meu dia', 'texto' => 'Foi bom.', 'humor' => 'feliz'], $extra);
+        return array_merge(['titulo' => 'Meu dia', 'texto' => 'Foi bom.', 'sentimento' => 'feliz'], $extra);
     }
 
     public function test_anotacao_valida_passa(): void
     {
         $this->assertTrue($this->validar(new StoreAnotacaoRequest(), $this->anotacao())->passes());
-        $this->assertTrue($this->validar(new StoreAnotacaoRequest(), $this->anotacao(['humor' => null]))->passes());
+        $this->assertTrue($this->validar(new StoreAnotacaoRequest(), $this->anotacao(['sentimento' => null]))->passes());
     }
 
     public function test_anotacao_exige_titulo_e_texto(): void
@@ -40,7 +40,7 @@ class RegrasDeValidacaoTest extends TestCase
 
         $this->assertTrue($erros->has('titulo'));
         $this->assertTrue($erros->has('texto'));
-        $this->assertFalse($erros->has('humor'), 'O humor é opcional.');
+        $this->assertFalse($erros->has('sentimento'), 'O sentimento é opcional.');
     }
 
     public function test_anotacao_respeita_os_limites_de_tamanho(): void
@@ -52,9 +52,9 @@ class RegrasDeValidacaoTest extends TestCase
         $this->assertTrue($this->validar(new StoreAnotacaoRequest(), $this->anotacao(['texto' => str_repeat('a', 5001)]))->errors()->has('texto'));
     }
 
-    public function test_anotacao_recusa_humor_fora_da_lista(): void
+    public function test_anotacao_recusa_sentimento_fora_da_lista(): void
     {
-        $this->assertTrue($this->validar(new StoreAnotacaoRequest(), $this->anotacao(['humor' => 'eufórico']))->errors()->has('humor'));
+        $this->assertTrue($this->validar(new StoreAnotacaoRequest(), $this->anotacao(['sentimento' => 'eufórico']))->errors()->has('sentimento'));
     }
 
     // ---------- favorito ----------

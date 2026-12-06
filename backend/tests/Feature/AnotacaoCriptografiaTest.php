@@ -17,7 +17,7 @@ class AnotacaoCriptografiaTest extends TestCase
 {
     private const TITULO = 'Dia dificil no trabalho';
     private const TEXTO  = 'Hoje conversei sobre minha ansiedade com a minha mae.';
-    private const HUMOR  = 'ansioso';
+    private const SENTIMENTO  = 'ansioso';
 
     private function anotacao(array $extra = []): Anotacao
     {
@@ -26,7 +26,7 @@ class AnotacaoCriptografiaTest extends TestCase
             'usuario_id' => 1,
             'titulo'     => self::TITULO,
             'texto'      => self::TEXTO,
-            'humor'      => self::HUMOR,
+            'sentimento'      => self::SENTIMENTO,
         ], $extra));
     }
 
@@ -36,7 +36,7 @@ class AnotacaoCriptografiaTest extends TestCase
 
         $this->assertSame(self::TITULO, $anotacao->titulo);
         $this->assertSame(self::TEXTO, $anotacao->texto);
-        $this->assertSame(self::HUMOR, $anotacao->humor);
+        $this->assertSame(self::SENTIMENTO, $anotacao->sentimento);
     }
 
     public function test_o_que_vai_para_o_banco_nao_contem_o_texto_original(): void
@@ -45,11 +45,11 @@ class AnotacaoCriptografiaTest extends TestCase
 
         $this->assertNotSame(self::TITULO, $bruto['titulo']);
         $this->assertNotSame(self::TEXTO, $bruto['texto']);
-        $this->assertNotSame(self::HUMOR, $bruto['humor']);
+        $this->assertNotSame(self::SENTIMENTO, $bruto['sentimento']);
 
         $this->assertStringNotContainsString('trabalho', $bruto['titulo']);
         $this->assertStringNotContainsString('ansiedade', $bruto['texto']);
-        $this->assertStringNotContainsString('ansioso', $bruto['humor']);
+        $this->assertStringNotContainsString('ansioso', $bruto['sentimento']);
     }
 
     public function test_o_valor_cifrado_usa_o_mesmo_formato_da_migration(): void
@@ -60,12 +60,12 @@ class AnotacaoCriptografiaTest extends TestCase
         $this->assertSame(self::TEXTO, Crypt::decryptString($bruto['texto']));
     }
 
-    public function test_humor_vazio_continua_nulo(): void
+    public function test_sentimento_vazio_continua_nulo(): void
     {
-        $anotacao = $this->anotacao(['humor' => null]);
+        $anotacao = $this->anotacao(['sentimento' => null]);
 
-        $this->assertNull($anotacao->humor);
-        $this->assertNull($anotacao->getAttributes()['humor']);
+        $this->assertNull($anotacao->sentimento);
+        $this->assertNull($anotacao->getAttributes()['sentimento']);
     }
 
     public function test_o_mesmo_texto_cifrado_duas_vezes_gera_valores_diferentes(): void
@@ -82,6 +82,6 @@ class AnotacaoCriptografiaTest extends TestCase
 
         $this->assertSame(self::TITULO, $dados['titulo']);
         $this->assertSame(self::TEXTO, $dados['texto']);
-        $this->assertSame(self::HUMOR, $dados['humor']);
+        $this->assertSame(self::SENTIMENTO, $dados['sentimento']);
     }
 }

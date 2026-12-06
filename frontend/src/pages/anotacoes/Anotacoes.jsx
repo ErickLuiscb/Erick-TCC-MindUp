@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router";
 import { useAnotacoes } from "../../context/AnotacoesContext";
-import { HUMORES, infoHumor } from "../../utils/humores";
+import { SENTIMENTOS, infoSentimento } from "../../utils/sentimentos";
 import ExportarAnotacoes from "./ExportarAnotacoes";
 import {
   Plus,
@@ -14,11 +14,11 @@ import {
   X,
 } from "lucide-react";
 
-const SEM_HUMOR = "sem_humor";
+const SEM_SENTIMENTO = "sem_sentimento";
 
-const OPCOES_HUMOR = [
-  ...HUMORES,
-  { valor: SEM_HUMOR, emoji: "➖", label: "Sem humor" },
+const OPCOES_SENTIMENTO = [
+  ...SENTIMENTOS,
+  { valor: SEM_SENTIMENTO, emoji: "➖", label: "Sem sentimento" },
 ];
 
 // Para a busca ignorar maiúsculas e acentos ("reflexao" encontra "Reflexão")
@@ -33,7 +33,7 @@ export default function Anotacoes() {
   const { anotacoes, carregando, deletarAnotacao } = useAnotacoes();
 
   const [busca, setBusca] = useState("");
-  const [humoresSelecionados, setHumoresSelecionados] = useState([]);
+  const [sentimentosSelecionados, setSentimentosSelecionados] = useState([]);
   const [painelAberto, setPainelAberto] = useState(false);
   const painelRef = useRef(null);
   const botaoFiltroRef = useRef(null);
@@ -102,15 +102,15 @@ export default function Anotacoes() {
     });
   };
 
-  const handleAlternarHumor = (valor) => {
-    setHumoresSelecionados((prev) =>
+  const handleAlternarSentimento = (valor) => {
+    setSentimentosSelecionados((prev) =>
       prev.includes(valor) ? prev.filter((v) => v !== valor) : [...prev, valor],
     );
   };
 
   const limparFiltros = () => {
     setBusca("");
-    setHumoresSelecionados([]);
+    setSentimentosSelecionados([]);
   };
 
   // ORDEM: mais novas em cima, mais velhas embaixo.
@@ -121,16 +121,19 @@ export default function Anotacoes() {
     return diff && !Number.isNaN(diff) ? diff : b.id - a.id;
   });
 
-  // FILTRO: título contém o texto buscado E (se houver humores marcados) o
-  // humor da anotação é um dos marcados — igual às categorias nos conteúdos.
+  // FILTRO: título contém o texto buscado E (se houver sentimentos marcados) o
+  // sentimento da anotação é um dos marcados — igual às categorias nos conteúdos.
   const termo = normalizar(busca.trim());
   const filtradas = ordenadas.filter((a) => {
     const bateBusca = normalizar(a.titulo).includes(termo);
-    if (humoresSelecionados.length === 0) return bateBusca;
-    return bateBusca && humoresSelecionados.includes(a.humor ?? SEM_HUMOR);
+    if (sentimentosSelecionados.length === 0) return bateBusca;
+    return (
+      bateBusca &&
+      sentimentosSelecionados.includes(a.sentimento ?? SEM_SENTIMENTO)
+    );
   });
 
-  const filtrosAtivos = termo !== "" || humoresSelecionados.length > 0;
+  const filtrosAtivos = termo !== "" || sentimentosSelecionados.length > 0;
   const qtd = filtradas.length;
   const palavraQtd = qtd === 1 ? "anotação" : "anotações";
 
@@ -166,7 +169,7 @@ export default function Anotacoes() {
         </div>
       </header>
 
-      {/* BARRA DE BUSCA + FILTRO POR HUMOR (só aparece se já existir alguma anotação) */}
+      {/* BARRA DE BUSCA + FILTRO POR SENTIMENTO (só aparece se já existir alguma anotação) */}
       {anotacoes.length > 0 && (
         <>
           <div className="flex justify-center mb-4 sm:mb-6">
@@ -192,9 +195,9 @@ export default function Anotacoes() {
                   ref={botaoFiltroRef}
                   onClick={() => setPainelAberto((v) => !v)}
                   aria-expanded={painelAberto}
-                  aria-controls="painel-filtros-humor"
+                  aria-controls="painel-filtros-sentimento"
                   className={`flex items-center gap-2 px-4 py-3.5 rounded-2xl font-bold text-xs uppercase tracking-wider shadow-xl transition-all cursor-pointer border ${
-                    humoresSelecionados.length > 0
+                    sentimentosSelecionados.length > 0
                       ? "bg-[#ff7300] border-orange-400 text-white"
                       : "bg-white text-purple-950 border-purple-100 hover:bg-purple-50"
                   }`}
@@ -202,8 +205,8 @@ export default function Anotacoes() {
                   <Filter size={16} />
                   <span>
                     Filtros{" "}
-                    {humoresSelecionados.length > 0 &&
-                      `(${humoresSelecionados.length})`}
+                    {sentimentosSelecionados.length > 0 &&
+                      `(${sentimentosSelecionados.length})`}
                   </span>
                 </button>
 
@@ -212,17 +215,17 @@ export default function Anotacoes() {
                     como nas telas de conteúdo. */}
                 {painelAberto && (
                   <div
-                    id="painel-filtros-humor"
+                    id="painel-filtros-sentimento"
                     role="group"
-                    aria-labelledby="titulo-filtro-humor"
+                    aria-labelledby="titulo-filtro-sentimento"
                     className="absolute right-0 top-14 w-[calc(100vw-2rem)] max-w-96 bg-white border border-purple-100 rounded-2xl shadow-2xl p-4 z-50 animate-fadeIn text-black"
                   >
                     <div className="flex justify-between items-center mb-3 pb-2 border-b border-gray-100">
                       <h2
-                        id="titulo-filtro-humor"
+                        id="titulo-filtro-sentimento"
                         className="text-xs font-black uppercase text-purple-700 tracking-wider"
                       >
-                        Filtrar por Humor
+                        Filtrar por Sentimento
                       </h2>
                       <button
                         type="button"
@@ -240,8 +243,10 @@ export default function Anotacoes() {
                     {/* 9 opções em 3 colunas. Cada uma é um checkbox de verdade (escondido
                         visualmente), então o leitor de tela anuncia marcado/desmarcado. */}
                     <div className="grid grid-cols-3 gap-1.5">
-                      {OPCOES_HUMOR.map((op) => {
-                        const marcado = humoresSelecionados.includes(op.valor);
+                      {OPCOES_SENTIMENTO.map((op) => {
+                        const marcado = sentimentosSelecionados.includes(
+                          op.valor,
+                        );
                         return (
                           <label
                             key={op.valor}
@@ -254,7 +259,9 @@ export default function Anotacoes() {
                             <input
                               type="checkbox"
                               checked={marcado}
-                              onChange={() => handleAlternarHumor(op.valor)}
+                              onChange={() =>
+                                handleAlternarSentimento(op.valor)
+                              }
                               className="sr-only"
                             />
                             <span
@@ -269,10 +276,10 @@ export default function Anotacoes() {
                       })}
                     </div>
 
-                    {humoresSelecionados.length > 0 && (
+                    {sentimentosSelecionados.length > 0 && (
                       <button
                         type="button"
-                        onClick={() => setHumoresSelecionados([])}
+                        onClick={() => setSentimentosSelecionados([])}
                         className="mt-3 pt-2 border-t border-gray-100 w-full text-[11px] font-bold text-red-600 hover:underline cursor-pointer text-left"
                       >
                         Limpar filtros
@@ -331,7 +338,8 @@ export default function Anotacoes() {
             Nenhuma anotação encontrada
           </h2>
           <p className="text-purple-200 text-xs mt-1 leading-relaxed">
-            Nenhuma anotação combina com a busca ou com os humores selecionados.
+            Nenhuma anotação combina com a busca ou com os sentimentos
+            selecionados.
           </p>
           <button
             type="button"
@@ -346,7 +354,7 @@ export default function Anotacoes() {
       {/* BLINGAGEM E GRID DE NOTAS PROFISSIONAIS */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
         {filtradas.map((a) => {
-          const humor = infoHumor(a.humor);
+          const sentimento = infoSentimento(a.sentimento);
           return (
             <article
               key={a.id}
@@ -358,14 +366,14 @@ export default function Anotacoes() {
                   <h2 className="text-lg font-black text-purple-950 tracking-wide line-clamp-1 group-hover:text-purple-700 transition">
                     {a.titulo}
                   </h2>
-                  {humor && (
+                  {sentimento && (
                     <span
                       role="img"
-                      aria-label={`Humor: ${humor.label}`}
-                      title={humor.label}
+                      aria-label={`Sentimento: ${sentimento.label}`}
+                      title={sentimento.label}
                       className="text-3xl leading-none shrink-0"
                     >
-                      {humor.emoji}
+                      {sentimento.emoji}
                     </span>
                   )}
                 </div>

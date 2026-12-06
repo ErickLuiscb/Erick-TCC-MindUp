@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router";
 import { useAnotacoes } from "../../context/AnotacoesContext";
-import { infoHumor } from "../../utils/humores";
+import { infoSentimento } from "../../utils/sentimentos";
 import { ArrowLeft, Calendar, BookOpen } from "lucide-react";
 import ExportarAnotacoes from "./ExportarAnotacoes";
 
@@ -53,7 +53,7 @@ export default function Ver_Anotacao() {
     });
   };
 
-  const humor = infoHumor(anotacao.humor);
+  const sentimento = infoSentimento(anotacao.sentimento);
 
   return (
     <div className="max-w-3xl mx-auto p-2 animate-fadeIn text-black">
@@ -83,14 +83,14 @@ export default function Ver_Anotacao() {
               <span className="min-w-0 wrap-break-words">
                 {anotacao.titulo}
               </span>
-              {humor && (
+              {sentimento && (
                 <span
                   role="img"
-                  aria-label={`Humor: ${humor.label}`}
-                  title={humor.label}
+                  aria-label={`Sentimento: ${sentimento.label}`}
+                  title={sentimento.label}
                   className="text-3xl leading-none shrink-0"
                 >
-                  {humor.emoji}
+                  {sentimento.emoji}
                 </span>
               )}
             </h1>
