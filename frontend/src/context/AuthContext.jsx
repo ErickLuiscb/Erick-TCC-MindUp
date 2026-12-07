@@ -167,12 +167,24 @@ export function AuthProvider({ children }) {
         };
       }
 
+      // Sem resposta do servidor (internet caiu, API fora do ar, bloqueio de CORS)
+      if (!err.response) {
+        return {
+          sucesso: false,
+          mensagem:
+            "Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.",
+        };
+      }
+
       return {
         sucesso: false,
         mensagem:
           err.response?.data?.error ||
           err.response?.data?.message ||
           "Erro ao cadastrar",
+        // Erros por campo vindos da validação do Laravel (422), ex.:
+        // { email: ["Este e-mail já está cadastrado..."], crp: ["..."] }
+        erros: err.response?.data?.errors ?? null,
       };
     }
   };

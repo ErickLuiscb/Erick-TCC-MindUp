@@ -120,9 +120,10 @@ return [
     */
 
     'custom' => [
-        // Mensagem propositalmente genérica: não revela se o e-mail já tem conta.
+        // Aponta claramente o problema para que a pessoa saiba o que corrigir
+        // (pedido da banca do TCC: a tela de cadastro não dizia que o e-mail já estava em uso).
         'email' => [
-            'unique' => 'Não foi possível concluir a operação com os dados informados. Revise-os e tente novamente.',
+            'unique' => 'Este e-mail já está cadastrado. Faça login ou recupere sua senha.',
         ],
         'senha' => [
             'not_regex' => 'A senha não pode conter espaços.',

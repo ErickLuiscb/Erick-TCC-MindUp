@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
+import { flushSync } from "react-dom";
 import { useAuth } from "../../context/AuthContext";
 import { CheckCircle2, XCircle, Mail, Eye, EyeOff } from "lucide-react";
 import { semEspacos, bloquearEspaco } from "../../utils/senha";
@@ -9,6 +10,37 @@ import {
   cpfValido,
   crpNumeroValido,
 } from "../../utils/crp";
+
+// Id do elemento de cada campo: usado para focar o primeiro campo com erro e
+// para ligar a mensagem de erro ao campo (aria-describedby).
+const CAMPO_ID = {
+  nome: "cadastro-nome",
+  email: "cadastro-email",
+  senha: "cadastro-senha",
+  confirmar: "cadastro-confirmar",
+  imagem_perfil: "cadastro-imagem",
+  tipo: "cadastro-tipo",
+  crp_regiao: "cadastro-crp-regiao",
+  crp: "cadastro-crp",
+  cpf: "cadastro-cpf",
+};
+
+// Ordem em que os campos aparecem na tela (o foco vai para o primeiro com erro)
+const ORDEM_CAMPOS = [
+  "nome",
+  "email",
+  "senha",
+  "confirmar",
+  "imagem_perfil",
+  "tipo",
+  "crp_regiao",
+  "crp",
+  "cpf",
+];
+
+const CAMPOS_DO_PSICOLOGO = ["crp_regiao", "crp", "cpf"];
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Cadastro() {
   const navigate = useNavigate();
@@ -26,6 +58,8 @@ export default function Cadastro() {
     tipo: "usuario", // 'usuario' ou 'psicologo'
   });
 
+  // Erros por campo, ex.: { email: "Este e-mail já está cadastrado..." }
+  const [erros, setErros] = useState({});
   const [mensagem, setMensagem] = useState("");
   const [preview, setPreview] = useState(null);
   const [loadingCadastro, setLoadingCadastro] = useState(false);
@@ -51,32 +85,145 @@ export default function Cadastro() {
     );
   }
 
+  // ---------- ajudantes de erro ----------
+
+  // Tira o erro de um campo assim que a pessoa começa a corrigi-lo
+  const limparErro = (...campos) => {
+    setErros((prev) => {
+      if (!campos.some((c) => prev[c])) return prev;
+      const novo = { ...prev };
+      campos.forEach((c) => delete novo[c]);
+      return novo;
+    });
+  };
+
+  const focarPrimeiroErro = (lista) => {
+    const primeiro = ORDEM_CAMPOS.find((campo) => lista[campo]);
+    if (primeiro) document.getElementById(CAMPO_ID[primeiro])?.focus();
+  };
+
+  // Borda vermelha quando o campo tem erro
+  const borda = (campo) =>
+    erros[campo] ? "border-red-500" : "border-gray-300";
+
+  // aria-describedby = mensagem de erro (se houver) + texto de ajuda (se houver)
+  const descricao = (campo, ajudaId) =>
+    [erros[campo] ? `${CAMPO_ID[campo]}-erro` : null, ajudaId]
+      .filter(Boolean)
+      .join(" ") || undefined;
+
+  const erroDoCampo = (campo) =>
+    erros[campo] ? (
+      <p
+        id={`${CAMPO_ID[campo]}-erro`}
+        role="alert"
+        className="text-sm text-red-600 mt-1"
+      >
+        {erros[campo]}
+      </p>
+    ) : null;
+
+  // Valida tudo de uma vez, para a pessoa ver todos os problemas juntos
+  const validarFormulario = () => {
+    const novos = {};
+
+    if (!form.nome.trim()) novos.nome = "Informe seu nome.";
+
+    if (!form.email.trim()) {
+      novos.email = "Informe seu e-mail.";
+    } else if (!EMAIL_REGEX.test(form.email.trim())) {
+      novos.email = "Informe um e-mail válido, como nome@exemplo.com.";
+    }
+
+    if (!form.senha) {
+      novos.senha = "Informe uma senha.";
+    } else if (form.senha.length < 6) {
+      novos.senha = "A senha deve ter pelo menos 6 caracteres.";
+    }
+
+    if (!form.confirmar) {
+      novos.confirmar = "Confirme a senha.";
+    } else if (form.senha !== form.confirmar) {
+      novos.confirmar = "As senhas não coincidem.";
+    }
+
+    if (form.tipo === "psicologo") {
+      if (!form.crp_regiao) {
+        novos.crp_regiao = "Selecione a região do seu CRP.";
+      }
+
+      if (!form.crp.trim()) {
+        novos.crp = "Psicólogos devem informar o número do CRP.";
+      } else if (!crpNumeroValido(form.crp)) {
+        novos.crp =
+          "Informe somente o número do CRP, sem a região nem símbolos.";
+      }
+
+      if (!form.cpf.trim()) {
+        novos.cpf = "Psicólogos devem informar o CPF.";
+      } else if (!cpfValido(form.cpf)) {
+        novos.cpf = "CPF inválido. Confira os 11 dígitos.";
+      }
+    }
+
+    return novos;
+  };
+
+  // Converte { email: ["msg1", "msg2"] } (formato do Laravel) em { email: "msg1" },
+  // ficando só com os campos que existem nesta tela
+  const errosDoServidor = (errosApi) => {
+    const resultado = {};
+    if (!errosApi || typeof errosApi !== "object") return resultado;
+
+    Object.entries(errosApi).forEach(([campo, msgs]) => {
+      if (!CAMPO_ID[campo]) return;
+      const texto = Array.isArray(msgs) ? msgs[0] : msgs;
+      if (texto) resultado[campo] = String(texto);
+    });
+
+    return resultado;
+  };
+
+  // ---------- handlers ----------
+
   // Campos de senha: a tecla de espaço não faz nada e espaços colados são removidos
   const handleSenhaChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: semEspacos(value) }));
+    limparErro(name);
   };
 
   const handleChange = (e) => {
     const { name, value, files } = e.target;
 
-    if (name === "imagem" && files && files[0]) {
-      const file = files[0];
+    if (name === "imagem") {
+      const file = files && files[0];
+      if (!file) return;
+
+      const recusarImagem = (texto) => {
+        // Limpa o campo e a pré-visualização para não ficar uma imagem
+        // antiga sendo enviada sem a pessoa perceber
+        e.target.value = "";
+        if (preview) URL.revokeObjectURL(preview);
+        setPreview(null);
+        setForm((prev) => ({ ...prev, imagem: null }));
+        setErros((prev) => ({ ...prev, imagem_perfil: texto }));
+      };
 
       // Validar tamanho (2MB)
       if (file.size > 2 * 1024 * 1024) {
-        setMensagem("❌ A imagem deve ter no máximo 2MB");
-        setModalAberto(true);
+        recusarImagem("A imagem deve ter no máximo 2MB.");
         return;
       }
 
       // Validar tipo
       const tiposPermitidos = ["image/jpeg", "image/png", "image/webp"];
       if (!tiposPermitidos.includes(file.type)) {
-        setMensagem("❌ Formato inválido. Use JPG, PNG ou WEBP");
-        setModalAberto(true);
+        recusarImagem("Formato inválido. Use JPG, PNG ou WEBP.");
         return;
       }
+
+      limparErro("imagem_perfil");
 
       setForm((prev) => ({
         ...prev,
@@ -93,11 +240,18 @@ export default function Cadastro() {
     } else if (name === "cpf") {
       // CPF é formatado enquanto digita (000.000.000-00)
       setForm((prev) => ({ ...prev, cpf: formatarCpf(value) }));
+      limparErro("cpf");
     } else {
       setForm((prev) => ({
         ...prev,
         [name]: value,
       }));
+      limparErro(name);
+
+      // Voltou para "Usuário": os campos de psicólogo somem, e os erros deles também
+      if (name === "tipo" && value !== "psicologo") {
+        limparErro(...CAMPOS_DO_PSICOLOGO);
+      }
     }
   };
 
@@ -105,47 +259,15 @@ export default function Cadastro() {
     e.preventDefault();
     setMensagem("");
 
-    // Validações
-    if (form.senha !== form.confirmar) {
-      setMensagem("❌ As senhas não coincidem!");
-      setModalAberto(true);
+    // Validações (todas de uma vez, cada erro aparece no seu campo)
+    const novosErros = validarFormulario();
+    if (Object.keys(novosErros).length > 0) {
+      setErros(novosErros);
+      focarPrimeiroErro(novosErros);
       return;
     }
 
-    if (form.senha.length < 6) {
-      setMensagem("❌ A senha deve ter pelo menos 6 caracteres");
-      setModalAberto(true);
-      return;
-    }
-
-    if (form.tipo === "psicologo") {
-      if (!form.crp_regiao) {
-        setMensagem("❌ Selecione a região do seu CRP");
-        setModalAberto(true);
-        return;
-      }
-
-      if (!form.crp.trim()) {
-        setMensagem("❌ Psicólogos devem informar o CRP");
-        setModalAberto(true);
-        return;
-      }
-
-      if (!crpNumeroValido(form.crp)) {
-        setMensagem(
-          "❌ Informe somente o número do CRP, sem a região nem símbolos",
-        );
-        setModalAberto(true);
-        return;
-      }
-
-      if (!cpfValido(form.cpf)) {
-        setMensagem("❌ CPF inválido. Confira os 11 dígitos");
-        setModalAberto(true);
-        return;
-      }
-    }
-
+    setErros({});
     setLoadingCadastro(true);
 
     // Preparar FormData
@@ -174,12 +296,28 @@ export default function Cadastro() {
       setCadastroConcluido(true);
       setModalAberto(true);
       if (preview) URL.revokeObjectURL(preview);
-    } else {
-      setMensagem("❌ " + r.mensagem);
-      setCadastroConcluido(false);
-      setModalAberto(true);
-      setLoadingCadastro(false);
+      return;
     }
+
+    // O servidor disse qual campo está errado: mostra embaixo do campo.
+    // Os campos ficam desabilitados enquanto cadastra, e um campo desabilitado
+    // não recebe foco. Por isso o flushSync: ele aplica as mudanças de estado na
+    // hora (campos habilitados e erros na tela) para só então mover o foco.
+    const errosApi = errosDoServidor(r.erros);
+    if (Object.keys(errosApi).length > 0) {
+      flushSync(() => {
+        setLoadingCadastro(false);
+        setErros(errosApi);
+      });
+      focarPrimeiroErro(errosApi);
+      return;
+    }
+
+    // Erro sem campo (servidor fora do ar, demora, falha inesperada): modal
+    setLoadingCadastro(false);
+    setMensagem("❌ " + r.mensagem);
+    setCadastroConcluido(false);
+    setModalAberto(true);
   };
 
   const fecharModalEIrParaLogin = () => {
@@ -194,7 +332,11 @@ export default function Cadastro() {
           Cadastre-se
         </h1>
 
-        <form onSubmit={handleSubmit}>
+        {/* noValidate: quem avisa o que está errado é a própria tela (mensagens
+            embaixo de cada campo), em vez dos balões do navegador, que mostram um
+            campo por vez. Os atributos required/minLength continuam valendo
+            para leitores de tela. */}
+        <form onSubmit={handleSubmit} noValidate>
           <label
             htmlFor="cadastro-nome"
             className="block mt-4 font-bold text-purple-900"
@@ -204,14 +346,17 @@ export default function Cadastro() {
           <input
             id="cadastro-nome"
             autoComplete="name"
-            className="w-full p-3 border border-gray-300 rounded-lg focus:outline-purple-600"
+            className={`w-full p-3 border ${borda("nome")} rounded-lg focus:outline-purple-600`}
             type="text"
             name="nome"
             value={form.nome}
             onChange={handleChange}
+            aria-invalid={erros.nome ? "true" : undefined}
+            aria-describedby={descricao("nome")}
             required
             disabled={loadingCadastro}
           />
+          {erroDoCampo("nome")}
 
           <label
             htmlFor="cadastro-email"
@@ -222,14 +367,17 @@ export default function Cadastro() {
           <input
             id="cadastro-email"
             autoComplete="email"
-            className="w-full p-3 border border-gray-300 rounded-lg focus:outline-purple-600"
+            className={`w-full p-3 border ${borda("email")} rounded-lg focus:outline-purple-600`}
             type="email"
             name="email"
             value={form.email}
             onChange={handleChange}
+            aria-invalid={erros.email ? "true" : undefined}
+            aria-describedby={descricao("email")}
             required
             disabled={loadingCadastro}
           />
+          {erroDoCampo("email")}
 
           <label
             htmlFor="cadastro-senha"
@@ -241,12 +389,14 @@ export default function Cadastro() {
             <input
               id="cadastro-senha"
               autoComplete="new-password"
-              className="w-full p-3 pr-12 border border-gray-300 rounded-lg focus:outline-purple-600"
+              className={`w-full p-3 pr-12 border ${borda("senha")} rounded-lg focus:outline-purple-600`}
               type={mostrarSenha ? "text" : "password"}
               name="senha"
               value={form.senha}
               onChange={handleSenhaChange}
               onKeyDown={bloquearEspaco}
+              aria-invalid={erros.senha ? "true" : undefined}
+              aria-describedby={descricao("senha")}
               required
               minLength={6}
               disabled={loadingCadastro}
@@ -260,6 +410,7 @@ export default function Cadastro() {
               {mostrarSenha ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
+          {erroDoCampo("senha")}
 
           <label
             htmlFor="cadastro-confirmar"
@@ -271,12 +422,14 @@ export default function Cadastro() {
             <input
               id="cadastro-confirmar"
               autoComplete="new-password"
-              className="w-full p-3 pr-12 border border-gray-300 rounded-lg focus:outline-purple-600"
+              className={`w-full p-3 pr-12 border ${borda("confirmar")} rounded-lg focus:outline-purple-600`}
               type={mostrarConfirmar ? "text" : "password"}
               name="confirmar"
               value={form.confirmar}
               onChange={handleSenhaChange}
               onKeyDown={bloquearEspaco}
+              aria-invalid={erros.confirmar ? "true" : undefined}
+              aria-describedby={descricao("confirmar")}
               required
               disabled={loadingCadastro}
             />
@@ -293,6 +446,7 @@ export default function Cadastro() {
               {mostrarConfirmar ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
+          {erroDoCampo("confirmar")}
 
           <label
             htmlFor="cadastro-imagem"
@@ -313,8 +467,12 @@ export default function Cadastro() {
 
           <input
             id="cadastro-imagem"
-            aria-describedby="cadastro-imagem-ajuda"
-            className="w-full p-3 border border-gray-300 rounded-lg file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-purple-100 file:text-purple-700 hover:file:bg-purple-200 cursor-pointer"
+            aria-invalid={erros.imagem_perfil ? "true" : undefined}
+            aria-describedby={descricao(
+              "imagem_perfil",
+              "cadastro-imagem-ajuda",
+            )}
+            className={`w-full p-3 border ${borda("imagem_perfil")} rounded-lg file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-purple-100 file:text-purple-700 hover:file:bg-purple-200 cursor-pointer`}
             type="file"
             name="imagem"
             accept="image/jpeg,image/png,image/webp"
@@ -324,6 +482,7 @@ export default function Cadastro() {
           <p id="cadastro-imagem-ajuda" className="text-xs text-gray-500 mt-1">
             Formatos: JPG, PNG, WEBP (máx. 2MB)
           </p>
+          {erroDoCampo("imagem_perfil")}
 
           <label
             htmlFor="cadastro-tipo"
@@ -334,14 +493,17 @@ export default function Cadastro() {
           <select
             id="cadastro-tipo"
             name="tipo"
-            className="w-full p-3 border border-gray-300 rounded-lg bg-white focus:outline-purple-600 cursor-pointer"
+            className={`w-full p-3 border ${borda("tipo")} rounded-lg bg-white focus:outline-purple-600 cursor-pointer`}
             value={form.tipo}
             onChange={handleChange}
+            aria-invalid={erros.tipo ? "true" : undefined}
+            aria-describedby={descricao("tipo")}
             disabled={loadingCadastro}
           >
             <option value="usuario">Usuário</option>
             <option value="psicologo">Psicólogo</option>
           </select>
+          {erroDoCampo("tipo")}
 
           {form.tipo === "psicologo" && (
             <div className="animate-fadeIn">
@@ -369,9 +531,11 @@ export default function Cadastro() {
               <select
                 id="cadastro-crp-regiao"
                 name="crp_regiao"
-                className="w-full p-3 border border-gray-300 rounded-lg bg-white focus:outline-purple-600 cursor-pointer"
+                className={`w-full p-3 border ${borda("crp_regiao")} rounded-lg bg-white focus:outline-purple-600 cursor-pointer`}
                 value={form.crp_regiao}
                 onChange={handleChange}
+                aria-invalid={erros.crp_regiao ? "true" : undefined}
+                aria-describedby={descricao("crp_regiao")}
                 required={form.tipo === "psicologo"}
                 disabled={loadingCadastro}
               >
@@ -382,6 +546,7 @@ export default function Cadastro() {
                   </option>
                 ))}
               </select>
+              {erroDoCampo("crp_regiao")}
 
               <label
                 htmlFor="cadastro-crp"
@@ -391,16 +556,19 @@ export default function Cadastro() {
               </label>
               <input
                 id="cadastro-crp"
-                className="w-full p-3 border border-gray-300 rounded-lg focus:outline-purple-600"
+                className={`w-full p-3 border ${borda("crp")} rounded-lg focus:outline-purple-600`}
                 type="text"
                 inputMode="numeric"
                 name="crp"
                 value={form.crp}
                 onChange={handleChange}
                 placeholder="Somente o número, ex.: 31253"
+                aria-invalid={erros.crp ? "true" : undefined}
+                aria-describedby={descricao("crp")}
                 required={form.tipo === "psicologo"}
                 disabled={loadingCadastro}
               />
+              {erroDoCampo("crp")}
 
               <label
                 htmlFor="cadastro-cpf"
@@ -410,8 +578,9 @@ export default function Cadastro() {
               </label>
               <input
                 id="cadastro-cpf"
-                aria-describedby="cadastro-cpf-ajuda"
-                className="w-full p-3 border border-gray-300 rounded-lg focus:outline-purple-600"
+                aria-invalid={erros.cpf ? "true" : undefined}
+                aria-describedby={descricao("cpf", "cadastro-cpf-ajuda")}
+                className={`w-full p-3 border ${borda("cpf")} rounded-lg focus:outline-purple-600`}
                 type="text"
                 inputMode="numeric"
                 name="cpf"
@@ -428,6 +597,7 @@ export default function Cadastro() {
                 cadastro passará por análise antes de você poder criar e
                 publicar conteúdos.
               </p>
+              {erroDoCampo("cpf")}
             </div>
           )}
 
@@ -464,8 +634,10 @@ export default function Cadastro() {
       </div>
 
       {/* MODAL — fica fixo no centro da tela, visível independente
-          de quanto o usuário tenha rolado o formulário, para garantir que o usuário veja a mensagem
-          de sucesso e instrução de confirmar email, ou mensagem de erro */}
+          de quanto o usuário tenha rolado o formulário. Agora é usado só para o
+          sucesso (instrução de confirmar o e-mail) e para falhas sem campo
+          específico (servidor fora do ar, demora, erro inesperado). Os erros de
+          preenchimento aparecem embaixo de cada campo. */}
       {modalAberto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
           <div
